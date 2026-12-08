@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KidneyGuard · Triagem educativa de risco renal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topo">
+      <h1>KidneyGuard</h1>
+      <p>
+        Triagem educativa de risco de Doença Renal Crônica. Não substitui
+        avaliação médica.
+      </p>
+    </header>
+
+    <main class="layout">
+      <section class="painel" aria-labelledby="titulo-form">
+        <h2 id="titulo-form">Questionário</h2>
+
+        <div class="exemplos" role="group" aria-label="Preenchimento rápido">
+          <span>Preencher exemplo:</span>
+          <button type="button" class="chip chip-baixo" data-exemplo="baixo">
+            Baixo risco
+          </button>
+          <button
+            type="button"
+            class="chip chip-moderado"
+            data-exemplo="moderado"
+          >
+            Risco moderado
+          </button>
+          <button type="button" class="chip chip-alto" data-exemplo="alto">
+            Risco alto
+          </button>
+        </div>
+
+        <form id="form" novalidate>
+          <fieldset>
+            <legend>Dados gerais</legend>
+            <div class="grade">
+              <label
+                >Idade (anos) *
+                <input
+                  type="number"
+                  name="Age"
+                  min="0"
+                  max="120"
+                  step="1"
+                  required
+                />
+              </label>
+              <label
+                >IMC (kg/m²)
+                <input type="number" name="BMI" min="10" max="80" step="0.1" />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Pressão arterial</legend>
+            <div class="grade">
+              <label
+                >Sistólica (mmHg)
+                <input
+                  type="number"
+                  name="SystolicBP"
+                  min="60"
+                  max="260"
+                  step="1"
+                />
+              </label>
+              <label
+                >Diastólica (mmHg)
+                <input
+                  type="number"
+                  name="DiastolicBP"
+                  min="30"
+                  max="160"
+                  step="1"
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Exames de sangue</legend>
+            <div class="grade">
+              <label
+                >Glicemia de jejum (mg/dL)
+                <input
+                  type="number"
+                  name="FastingBloodSugar"
+                  min="30"
+                  max="600"
+                  step="1"
+                />
+              </label>
+              <label
+                >HbA1c (%)
+                <input type="number" name="HbA1c" min="3" max="20" step="0.1" />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Sintomas e hábitos</legend>
+            <div class="grade">
+              <label
+                >Fadiga (0 a 10)
+                <input
+                  type="number"
+                  name="FatigueLevels"
+                  min="0"
+                  max="10"
+                  step="1"
+                />
+              </label>
+              <label
+                >Uso de AINEs (0 a 10)
+                <input
+                  type="number"
+                  name="NSAIDsUse"
+                  min="0"
+                  max="10"
+                  step="1"
+                />
+              </label>
+            </div>
+            <div class="checks">
+              <label class="check"
+                ><input type="checkbox" name="Smoking" /> Fumante</label
+              >
+              <label class="check"
+                ><input type="checkbox" name="Edema" /> Edema (inchaço)</label
+              >
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Histórico familiar</legend>
+            <div class="checks">
+              <label class="check"
+                ><input type="checkbox" name="FamilyHistoryKidneyDisease" />
+                Doença renal</label
+              >
+              <label class="check"
+                ><input type="checkbox" name="FamilyHistoryHypertension" />
+                Hipertensão</label
+              >
+              <label class="check"
+                ><input type="checkbox" name="FamilyHistoryDiabetes" />
+                Diabetes</label
+              >
+            </div>
+          </fieldset>
+
+          <p class="nota">
+            * obrigatório. Campos numéricos em branco são enviados como nulos.
+          </p>
+
+          <div class="acoes">
+            <button type="submit" id="btn-avaliar" class="primario">
+              Avaliar risco
+            </button>
+            <button type="button" id="btn-limpar" class="secundario">
+              Limpar
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section
+        class="painel resultado-painel"
+        aria-labelledby="titulo-res"
+        aria-live="polite"
+      >
+        <h2 id="titulo-res">Resultado</h2>
+
+        <div id="vazio" class="vazio">
+          Preencha o questionário (ou use um exemplo) e clique em
+          <strong>Avaliar risco</strong>.
+        </div>
+
+        <div id="carregando" class="carregando" hidden>
+          <span class="spinner" aria-hidden="true"></span> Avaliando...
+        </div>
+
+        <div id="erro" class="erro" role="alert" hidden></div>
+
+        <article id="resultado" class="resultado" hidden>
+          <div class="selo-linha">
+            <span id="badge" class="badge"></span>
+            <span id="detectado" class="detectado"></span>
+          </div>
+
+          <dl class="metricas">
+            <div>
+              <dt>Score de fatores de risco</dt>
+              <dd id="score">–</dd>
+            </div>
+            <div>
+              <dt>Probabilidade</dt>
+              <dd id="prob">–</dd>
+            </div>
+            <div>
+              <dt>Predição bruta</dt>
+              <dd id="bruta">–</dd>
+            </div>
+          </dl>
+
+          <h3>Orientações</h3>
+          <ul id="orientacoes" class="orientacoes"></ul>
+
+          <p id="aviso" class="aviso"></p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      Ferramenta educativa. Os resultados não constituem diagnóstico. Procure um
+      profissional de saúde.
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
