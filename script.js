@@ -1,7 +1,4 @@
-// ===== Configuração =====
-const API_BASE_URL = "http://127.0.0.1:8000"; // altere aqui se necessário
-
-// ===== Exemplos de demonstração =====
+const API_BASE_URL = "http://127.0.0.1:8000";
 const EXEMPLOS = {
   baixo: {
     Age: 28,
@@ -68,7 +65,8 @@ const CAMPOS_BINARIOS = [
   "Edema",
 ];
 
-// ===== Referências do DOM =====
+let ultimaAvaliacao = null;
+
 const $ = (id) => document.getElementById(id);
 const form = $("form");
 const els = {
@@ -84,9 +82,9 @@ const els = {
   orientacoes: $("orientacoes"),
   aviso: $("aviso"),
   btn: $("btn-avaliar"),
+  btnPdf: $("btn-baixar-pdf"),
 };
 
-// ===== Formulário =====
 function preencher(dados) {
   CAMPOS_NUMERICOS.forEach((n) => {
     form.elements[n].value = dados[n] ?? "";
@@ -121,7 +119,6 @@ function validar() {
   return ok;
 }
 
-// ===== Estados da interface =====
 function mostrar(estado) {
   els.vazio.hidden = estado !== "vazio";
   els.carregando.hidden = estado !== "carregando";
@@ -134,11 +131,17 @@ function mostrarErro(msg) {
   mostrar("erro");
 }
 
-// ===== Formatação =====
+function resetarAvaliacaoSalva() {
+  ultimaAvaliacao = null;
+  if (els.btnPdf) {
+    els.btnPdf.disabled = true;
+  }
+}
+
 function formatarProbabilidade(p) {
   if (p === null || p === undefined || Number.isNaN(Number(p))) return "N/D";
   const v = Number(p);
-  const pct = v <= 1 ? v * 100 : v; // aceita 0.9152 ou 91.52
+  const pct = v <= 1 ? v * 100 : v;
   return pct.toFixed(2).replace(".", ",") + "%";
 }
 
@@ -154,7 +157,6 @@ function extrairMensagemErro(corpo) {
   if (!corpo || !corpo.detail) return "";
   if (typeof corpo.detail === "string") return corpo.detail;
   if (Array.isArray(corpo.detail)) {
-    // erros de validação do FastAPI (422)
     return corpo.detail
       .map((d) => `${(d.loc || []).slice(1).join(".")}: ${d.msg}`)
       .join("; ");
@@ -183,10 +185,12 @@ function renderizar(r) {
   );
   els.aviso.textContent = r.aviso_medico || "";
   els.aviso.hidden = !r.aviso_medico;
+  if (els.btnPdf) {
+    els.btnPdf.disabled = false;
+  }
   mostrar("resultado");
 }
 
-// ===== Chamada à API =====
 async function avaliar(payload) {
   const resp = await fetch(`${API_BASE_URL}/avaliar`, {
     method: "POST",
@@ -205,20 +209,44 @@ async function avaliar(payload) {
   return resp.json();
 }
 
-// ===== Eventos =====
+async function baixarRelatorioPdf(avaliacao) {
+  const resp = await fetch(`${API_BASE_URL}/relatorio-pdf`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(avaliacao),
+  });
+  if (!resp.ok) {
+    let detalhe = "";
+    try {
+      detalhe = extrairMensagemErro(await resp.json());
+    } catch (_) {}
+    throw new Error(
+      `Falha ao gerar PDF (${resp.status})${detalhe ? `: ${detalhe}` : "."}`,
+    );
+  }
+  return resp.blob();
+}
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  resetarAvaliacaoSalva();
   if (!validar()) {
     mostrarErro(
       "Revise os campos destacados. A idade é obrigatória e todos os valores devem estar dentro dos limites indicados.",
     );
     return;
   }
+  const payload = montarPayload();
   els.btn.disabled = true;
   els.btn.textContent = "Avaliando...";
   mostrar("carregando");
   try {
-    renderizar(await avaliar(montarPayload()));
+    const respostaApi = await avaliar(payload);
+    ultimaAvaliacao = {
+      questionario: payload,
+      resultado: respostaApi,
+    };
+    renderizar(respostaApi);
   } catch (err) {
     if (err instanceof TypeError) {
       mostrarErro(
@@ -233,8 +261,36 @@ form.addEventListener("submit", async (e) => {
   }
 });
 
+if (els.btnPdf) {
+  els.btnPdf.addEventListener("click", async () => {
+    if (!ultimaAvaliacao || els.btnPdf.disabled) return;
+
+    const textoOriginal = els.btnPdf.textContent;
+    els.btnPdf.disabled = true;
+    els.btnPdf.textContent = "Gerando PDF...";
+
+    try {
+      const blob = await baixarRelatorioPdf(ultimaAvaliacao);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "relatorio-kidneyguard.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      mostrarErro(err.message);
+    } finally {
+      els.btnPdf.disabled = !ultimaAvaliacao;
+      els.btnPdf.textContent = textoOriginal;
+    }
+  });
+}
+
 document.querySelectorAll("[data-exemplo]").forEach((b) =>
   b.addEventListener("click", () => {
+    resetarAvaliacaoSalva();
     preencher(EXEMPLOS[b.dataset.exemplo]);
     validar();
     mostrar("vazio");
@@ -242,6 +298,7 @@ document.querySelectorAll("[data-exemplo]").forEach((b) =>
 );
 
 $("btn-limpar").addEventListener("click", () => {
+  resetarAvaliacaoSalva();
   form.reset();
   CAMPOS_NUMERICOS.forEach((n) =>
     form.elements[n].classList.remove("invalido"),
