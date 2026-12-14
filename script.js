@@ -47,6 +47,31 @@ const EXEMPLOS = {
   },
 };
 
+const EXAMES_POR_PERFIL = {
+  baixo: {
+    GFR: 95.0,
+    SerumCreatinine: 0.9,
+    ProteinInUrine: 0.0,
+    BUNLevels: 14.0,
+  },
+  moderado: {
+    GFR: 61.0,
+    SerumCreatinine: 1.25,
+    ProteinInUrine: 0.5,
+    BUNLevels: 21.0,
+    SerumElectrolytesSodium: 140.0,
+  },
+  alto: {
+    GFR: 42.0,
+    SerumCreatinine: 2.8,
+    ProteinInUrine: 2.6,
+    BUNLevels: 35.0,
+    SerumElectrolytesSodium: 140.0,
+    MuscleCramps: 7.0,
+    Itching: 7.0,
+  },
+};
+
 const CAMPOS_NUMERICOS = [
   "Age",
   "BMI",
@@ -66,6 +91,7 @@ const CAMPOS_BINARIOS = [
 ];
 
 let ultimaAvaliacao = null;
+let perfilAtivo = null;
 
 const $ = (id) => document.getElementById(id);
 const form = $("form");
@@ -104,6 +130,11 @@ function montarPayload() {
   CAMPOS_BINARIOS.forEach((n) => {
     payload[n] = form.elements[n].checked ? 1 : 0;
   });
+
+  if (perfilAtivo && EXAMES_POR_PERFIL[perfilAtivo]) {
+    Object.assign(payload, EXAMES_POR_PERFIL[perfilAtivo]);
+  }
+
   return payload;
 }
 
@@ -290,14 +321,16 @@ if (els.btnPdf) {
 
 document.querySelectorAll("[data-exemplo]").forEach((b) =>
   b.addEventListener("click", () => {
+    perfilAtivo = b.dataset.exemplo;
     resetarAvaliacaoSalva();
-    preencher(EXEMPLOS[b.dataset.exemplo]);
+    preencher(EXEMPLOS[perfilAtivo]);
     validar();
     mostrar("vazio");
   }),
 );
 
 $("btn-limpar").addEventListener("click", () => {
+  perfilAtivo = null;
   resetarAvaliacaoSalva();
   form.reset();
   CAMPOS_NUMERICOS.forEach((n) =>
