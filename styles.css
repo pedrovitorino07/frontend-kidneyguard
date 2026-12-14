@@ -51,6 +51,22 @@ body {
   max-width: 60ch;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #1b2f52;
+}
+.brand-name {
+  font-family: "Poppins", sans-serif;
+  font-weight: 300;
+  font-size: 1.4rem;
+}
+.brand-name strong {
+  font-weight: 700;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
